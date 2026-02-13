@@ -1,5 +1,5 @@
 """
-Valentine's Crossword Generator — FastAPI Application
+Cross Heart — FastAPI Application
 =====================================================
 Run with:  uvicorn main:app --reload
 
@@ -41,11 +41,11 @@ from crossword.models import ErrorResponse, GenerateRequest, GenerateResponse
 from crossword.rate_limiter import RateLimitMiddleware, cleanup_rate_limiter
 
 app = FastAPI(
-    title="Valentine's Crossword Generator",
+    title="Cross Heart",
     version="0.3.0",
     description=(
-        "Generate crossword layouts, create shareable puzzle games, "
-        "and let recipients solve them to reveal a secret message."
+        "Create crossword puzzles with hidden love messages, "
+        "share them, and let recipients solve to reveal the secret."
     ),
 )
 

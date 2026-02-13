@@ -37,7 +37,7 @@ def get_json(path):
 
 # 1. Landing page loads
 code, html = get("/")
-assert code == 200 and "Valentine" in html and "Step 1" in html
+assert code == 200 and "Cross Heart" in html and "Step 1" in html
 print("[PASS] 1. Landing page (creation wizard) loads")
 
 # 2. Generate layouts

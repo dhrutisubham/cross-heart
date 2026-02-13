@@ -1,6 +1,6 @@
 """
-Valentine's Crossword Generator
-================================
+Cross Heart — Crossword Generator
+===================================
 Randomised back-tracking algorithm that produces up to 20 distinct,
 compact, fully-connected crossword layouts from a word list.
 

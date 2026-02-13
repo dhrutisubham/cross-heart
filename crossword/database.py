@@ -1,5 +1,5 @@
 """
-PostgreSQL database layer for Valentine's Crossword.
+PostgreSQL database layer for Cross Heart.
 =====================================================
 Handles schema initialisation, game CRUD, and atomic updates.
 All queries use parameterised placeholders (%s) to prevent SQL injection.
@@ -40,7 +40,7 @@ def _get_dsn() -> str:
         return url
     host = os.getenv("POSTGRES_HOST", "localhost")
     port = os.getenv("POSTGRES_PORT", "5432")
-    db = os.getenv("POSTGRES_DB", "valentines_crossword")
+    db = os.getenv("POSTGRES_DB", "crossheart")
     user = os.getenv("POSTGRES_USER", "postgres")
     pw = os.getenv("POSTGRES_PASSWORD", "")
     return f"postgresql://{user}:{pw}@{host}:{port}/{db}"

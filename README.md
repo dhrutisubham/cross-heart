@@ -1,4 +1,4 @@
-# Valentine's Crossword
+# Cross Heart
 
 A web app that lets you create a crossword puzzle with a hidden love message, share it with someone special, and let them solve it to reveal your secret note.
 
@@ -68,7 +68,7 @@ cp .env.example .env
 # Edit .env with your PostgreSQL credentials
 
 # Create the database
-psql -U postgres -c "CREATE DATABASE valentines_crossword;"
+psql -U postgres -c "CREATE DATABASE crossheart;"
 
 # Start the server
 python run.py
@@ -83,7 +83,7 @@ The app will be running at **http://127.0.0.1:8000**.
 | `DATABASE_URL`      | —                        | Full PostgreSQL connection URL (overrides individual vars) |
 | `POSTGRES_HOST`     | `localhost`              | Database host                    |
 | `POSTGRES_PORT`     | `5432`                   | Database port                    |
-| `POSTGRES_DB`       | `valentines_crossword`   | Database name                    |
+| `POSTGRES_DB`       | `crossheart`   | Database name                    |
 | `POSTGRES_USER`     | `postgres`               | Database user                    |
 | `POSTGRES_PASSWORD` | —                        | Database password                |
 

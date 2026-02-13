@@ -167,7 +167,7 @@
   </div>
 </div>
 
-<footer>Valentine's Crossword &mdash; Made with love</footer>
+<footer>Cross Heart &mdash; Made with love</footer>
 
 <script>
 /* ── Hearts background (same as other pages) ──────────────────────── */
@@ -240,7 +240,7 @@ if (vData && vData.victory_message) {
   const n = vData.times_solved || 0;
   document.getElementById('solve-info').textContent =
     n > 0 ? `This puzzle has been solved ${n} time${n > 1 ? 's' : ''}` : '';
-  document.title = `You Solved It! — ${vData.title || "Valentine's Crossword"}`;
+  document.title = `You Solved It! — ${vData.title || "Cross Heart"}`;
 } else {
   // Direct navigation without sessionStorage — try to show something
   document.getElementById('victory-msg').textContent = 'Congratulations!';
