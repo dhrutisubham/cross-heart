@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>You Solved It!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink:    #ff4081;
+      --pink-lt: #3a1a35;
+      --rose:    #ff6090;
+      --bg:      #0e0612;
+      --card:    #1c0f28;
+      --card2:   #241438;
+      --text:    #f2e4f7;
+      --muted:   #9a7aaa;
+      --green:   #66bb6a;
+      --radius:  18px;
+    }
+
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      overflow-x: hidden;
+    }
+
+    #hearts-bg {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+
+    .victory-page {
+      position: relative; z-index: 1;
+      text-align: center;
+      max-width: min(560px, 92vw);
+      padding: 2rem 1rem;
+    }
+
+    /* ── Congrats heading ──────────────────────────────────────── */
+    .congrats {
+      font-family: 'Dancing Script', cursive;
+      font-size: 3rem; font-weight: 700;
+      color: var(--pink);
+      text-shadow: 0 0 40px rgba(255,64,129,.35);
+      margin-bottom: .3rem;
+      animation: fadeSlideDown .8s ease both;
+    }
+    .congrats-sub {
+      font-size: 1rem; color: var(--muted);
+      margin-bottom: 2rem;
+      animation: fadeSlideDown .8s ease .2s both;
+    }
+
+    /* ── Message card ──────────────────────────────────────────── */
+    .message-card {
+      background: linear-gradient(145deg, var(--card), var(--card2));
+      border: 1px solid rgba(255,64,129,.15);
+      border-radius: var(--radius);
+      box-shadow: 0 12px 48px rgba(255,64,129,.15), 0 0 30px rgba(255,64,129,.08);
+      padding: 2.5rem 2rem;
+      margin-bottom: 1.5rem;
+      animation: fadeSlideUp 1s ease .5s both;
+    }
+    .message-label {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.1rem; color: var(--pink);
+      margin-bottom: 1rem; opacity: .8;
+    }
+    .message-text {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.6rem; line-height: 1.7;
+      color: var(--text);
+      white-space: pre-wrap;
+      text-shadow: 0 0 12px rgba(255,64,129,.1);
+    }
+
+    /* ── Solved count ──────────────────────────────────────────── */
+    .solve-info {
+      font-size: .85rem; color: var(--muted);
+      margin-bottom: 2rem;
+      animation: fadeSlideUp 1s ease .8s both;
+    }
+
+    /* ── CTA buttons ──────────────────────────────────────────── */
+    .cta-group {
+      display: flex; flex-direction: column; gap: .8rem;
+      align-items: center;
+      animation: fadeSlideUp 1s ease 1s both;
+    }
+    .btn-primary {
+      display: inline-block;
+      padding: .85rem 2.4rem;
+      background: linear-gradient(135deg, var(--pink), var(--rose));
+      color: #fff; font-size: 1.1rem; font-weight: 800;
+      border: none; border-radius: 14px; cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      text-decoration: none;
+      box-shadow: 0 6px 24px rgba(255,64,129,.35);
+      transition: opacity .2s, transform .15s, box-shadow .2s;
+    }
+    .btn-primary:hover {
+      opacity: .92;
+      box-shadow: 0 8px 32px rgba(255,64,129,.45);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active { transform: scale(.97); }
+    .btn-secondary {
+      display: inline-block;
+      padding: .6rem 1.8rem;
+      background: transparent;
+      color: var(--muted); font-size: .9rem; font-weight: 600;
+      border: 2px solid var(--pink-lt); border-radius: 12px;
+      cursor: pointer; font-family: 'Nunito', sans-serif;
+      text-decoration: none;
+      transition: all .2s;
+    }
+    .btn-secondary:hover {
+      color: var(--pink); border-color: var(--pink);
+      background: rgba(255,64,129,.05);
+    }
+
+    /* ── Animations ────────────────────────────────────────────── */
+    @keyframes fadeSlideDown {
+      0%   { opacity: 0; transform: translateY(-24px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeSlideUp {
+      0%   { opacity: 0; transform: translateY(24px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Footer ────────────────────────────────────────────────── */
+    footer {
+      position: relative; z-index: 1;
+      text-align: center; padding: 1.5rem;
+      color: var(--muted); font-size: .95rem;
+      font-family: 'Dancing Script', cursive;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="hearts-bg"></canvas>
+
+<div class="victory-page" id="victory-page">
+  <h1 class="congrats">You solved it!</h1>
+  <p class="congrats-sub" id="puzzle-title"></p>
+
+  <div class="message-card">
+    <p class="message-label">A secret message for you</p>
+    <p class="message-text" id="victory-msg">Loading...</p>
+  </div>
+
+  <p class="solve-info" id="solve-info"></p>
+
+  <div class="cta-group">
+    <a href="/" class="btn-primary">Create Your Own Crossword</a>
+    <button class="btn-secondary" id="btn-back">Back to Puzzle</button>
+  </div>
+</div>
+
+<footer>Valentine's Crossword &mdash; Made with love</footer>
+
+<script>
+/* ── Hearts background (same as other pages) ──────────────────────── */
+(function heartsAnimation() {
+  const canvas = document.getElementById('hearts-bg');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+
+  function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+
+  const COLORS = [
+    'rgba(255,64,129,','rgba(255,96,144,','rgba(233,30,99,',
+    'rgba(186,104,200,','rgba(206,147,216,','rgba(255,171,64,','rgba(255,138,128,',
+  ];
+
+  class Heart {
+    constructor(init) { this.reset(init); }
+    reset(scatter) {
+      this.x = Math.random() * canvas.width;
+      this.y = scatter ? Math.random() * canvas.height : canvas.height + 30;
+      this.size = 6 + Math.random() * 20;
+      this.speed = 0.2 + Math.random() * 0.6;
+      this.drift = (Math.random() - 0.5) * 0.3;
+      this.wobbleAmp = 0.2 + Math.random() * 0.6;
+      this.wobbleFreq = 0.005 + Math.random() * 0.01;
+      this.phase = Math.random() * Math.PI * 2;
+      this.rotation = (Math.random() - 0.5) * 0.6;
+      this.rotSpeed = (Math.random() - 0.5) * 0.004;
+      this.opacity = 0.06 + Math.random() * 0.14;
+      this.colorBase = COLORS[Math.floor(Math.random() * COLORS.length)];
+      this.bumpW = 0.8 + Math.random() * 0.4;
+      this.bumpH = 0.7 + Math.random() * 0.3;
+      this.pointy = 0.85 + Math.random() * 0.3;
+    }
+    update() {
+      this.y -= this.speed;
+      this.x += this.drift + Math.sin(this.phase + this.y * this.wobbleFreq) * this.wobbleAmp;
+      this.rotation += this.rotSpeed;
+      if (this.y < -this.size * 3) this.reset(false);
+    }
+    draw(ctx) {
+      ctx.save(); ctx.globalAlpha = this.opacity;
+      ctx.translate(this.x, this.y); ctx.rotate(this.rotation);
+      ctx.fillStyle = this.colorBase + '1)';
+      const s=this.size, bw=this.bumpW, bh=this.bumpH, pt=this.pointy;
+      ctx.beginPath(); ctx.moveTo(0, -s*0.2*bh);
+      ctx.bezierCurveTo( s*0.5*bw,-s*0.9*bh, s*bw,-s*0.2*bh, 0, s*0.7*pt);
+      ctx.bezierCurveTo(-s*bw,-s*0.2*bh,-s*0.5*bw,-s*0.9*bh, 0,-s*0.2*bh);
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+  }
+
+  const hearts = Array.from({length: Math.min(50, Math.floor(innerWidth/22))}, () => new Heart(true));
+  (function anim() { ctx.clearRect(0,0,canvas.width,canvas.height); hearts.forEach(h=>{h.update();h.draw(ctx);}); requestAnimationFrame(anim); })();
+})();
+
+
+/* ── Victory page logic ───────────────────────────────────────────── */
+const gameId = location.pathname.split('/victory/')[1];
+const SK = `crossword_victory_${gameId}`;
+
+// Try reading data from sessionStorage (set by play.html)
+let vData = null;
+try { vData = JSON.parse(sessionStorage.getItem(SK)); } catch {}
+
+if (vData && vData.victory_message) {
+  document.getElementById('victory-msg').textContent = vData.victory_message;
+  document.getElementById('puzzle-title').textContent = vData.title || '';
+  const n = vData.times_solved || 0;
+  document.getElementById('solve-info').textContent =
+    n > 0 ? `This puzzle has been solved ${n} time${n > 1 ? 's' : ''}` : '';
+  document.title = `You Solved It! — ${vData.title || "Valentine's Crossword"}`;
+} else {
+  // Direct navigation without sessionStorage — try to show something
+  document.getElementById('victory-msg').textContent = 'Congratulations!';
+  document.getElementById('puzzle-title').textContent = 'Puzzle completed';
+}
+
+document.getElementById('btn-back').addEventListener('click', () => {
+  if (gameId) {
+    location.href = `/play/${gameId}`;
+  } else {
+    location.href = '/';
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Valentine's Crossword — Create a Puzzle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Dancing+Script:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --pink:    #ff4081;
+      --pink-lt: #3a1a35;
+      --rose:    #ff6090;
+      --bg:      #0e0612;
+      --bg2:     #160b1e;
+      --card:    #1c0f28;
+      --card2:   #241438;
+      --text:    #f2e4f7;
+      --muted:   #9a7aaa;
+      --green:   #66bb6a;
+      --radius:  16px;
+      --shadow:  0 8px 32px rgba(0,0,0,.5);
+      --glow:    0 0 20px rgba(255,64,129,.15);
+    }
+
+    body {
+      font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+      align-items: center; overflow-x: hidden;
+    }
+
+    #hearts-bg {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    header, .hero, .stepper, .card, footer {
+      position: relative; z-index: 1;
+    }
+
+    /* ════════════════════════════════════════════════════════════════
+       HERO — Animated showcase
+       ════════════════════════════════════════════════════════════════ */
+    .hero {
+      width: 100%;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 2rem 1rem 3rem;
+      text-align: center;
+    }
+    .hero-title {
+      font-family: 'Dancing Script', cursive;
+      font-size: clamp(2.2rem, 6vw, 3.5rem);
+      color: var(--pink); font-weight: 700;
+      text-shadow: 0 0 40px rgba(255,64,129,.3);
+      margin-bottom: .3rem;
+    }
+    .hero-subtitle {
+      font-size: clamp(.9rem, 2.5vw, 1.1rem);
+      color: var(--muted); max-width: 420px;
+      margin-bottom: 2.5rem; line-height: 1.5;
+    }
+
+    /* ── Demo crossword grid ─────────────────────────────────────── */
+    .demo-wrap {
+      display: flex; flex-direction: column; align-items: center;
+      margin-bottom: 1.5rem;
+    }
+    .demo-grid {
+      border-collapse: collapse;
+      box-shadow: 0 8px 40px rgba(255,64,129,.12);
+    }
+    .demo-grid td {
+      width: 44px; height: 44px; text-align: center; vertical-align: middle;
+      font-weight: 800; font-size: 1.1rem;
+      border: 2px solid var(--pink-lt);
+      background: rgba(30,16,40,.9);
+      color: var(--text); position: relative;
+      transition: background .4s, box-shadow .4s, color .4s;
+    }
+    .demo-grid td.empty {
+      background: transparent; border-color: transparent;
+    }
+    .demo-grid td .cell-num {
+      position: absolute; top: 1px; left: 3px;
+      font-size: .5rem; font-weight: 800;
+      color: var(--muted); line-height: 1;
+    }
+    .demo-grid td.filled {
+      color: var(--text);
+    }
+    .demo-grid td.typing-cursor {
+      box-shadow: inset 0 0 0 2px var(--pink), 0 0 12px rgba(255,64,129,.3);
+    }
+    .demo-grid td.glow {
+      background: rgba(255,64,129,.12);
+      border-color: rgba(255,64,129,.4);
+      box-shadow: 0 0 14px rgba(255,64,129,.25);
+    }
+
+    /* ── Demo clues ──────────────────────────────────────────────── */
+    .demo-clues {
+      margin-top: .8rem;
+      display: flex; gap: 1.5rem; justify-content: center;
+      font-size: .82rem; color: var(--muted);
+    }
+    .demo-clues span { transition: color .3s; }
+    .demo-clues span.active { color: var(--pink); font-weight: 700; }
+    .demo-clues span.done { color: var(--green); }
+    .demo-clue-num { font-weight: 700; color: var(--pink); }
+
+    /* ── Demo message reveal ─────────────────────────────────────── */
+    .demo-message {
+      margin-top: 1.2rem;
+      background: linear-gradient(145deg, var(--card), var(--card2));
+      border: 1px solid rgba(255,64,129,.15);
+      border-radius: 14px; padding: 1rem 1.5rem;
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.2rem; color: var(--text);
+      opacity: 0; transform: translateY(12px) scale(.95);
+      transition: opacity .6s ease, transform .6s ease;
+      text-shadow: 0 0 10px rgba(255,64,129,.1);
+      max-width: 320px;
+    }
+    .demo-message.visible {
+      opacity: 1; transform: translateY(0) scale(1);
+    }
+
+    /* ── CTA ──────────────────────────────────────────────────────── */
+    .hero-cta {
+      display: inline-block; margin-top: 2rem;
+      padding: 1rem 3rem;
+      background: linear-gradient(135deg, var(--pink), var(--rose));
+      color: #fff; font-size: 1.15rem; font-weight: 800;
+      border: none; border-radius: 16px; cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      text-decoration: none;
+      box-shadow: 0 6px 28px rgba(255,64,129,.35);
+      transition: opacity .2s, transform .15s, box-shadow .3s;
+    }
+    .hero-cta:hover {
+      opacity: .92; box-shadow: 0 8px 36px rgba(255,64,129,.5);
+      transform: translateY(-2px);
+    }
+    .hero-cta:active { transform: scale(.97); }
+
+    .scroll-hint {
+      margin-top: 1rem; font-size: .78rem; color: var(--muted);
+      animation: gentle-bounce 2s ease-in-out infinite;
+    }
+    @keyframes gentle-bounce {
+      0%, 100% { transform: translateY(0); }
+      50%      { transform: translateY(6px); }
+    }
+
+    /* ════════════════════════════════════════════════════════════════
+       WIZARD (below the hero)
+       ════════════════════════════════════════════════════════════════ */
+    .wizard-anchor { scroll-margin-top: 1rem; }
+
+    header { text-align: center; padding: 1.8rem 1rem .5rem; }
+    header h1 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 2.2rem; font-weight: 700; color: var(--pink);
+      text-shadow: 0 0 30px rgba(255,64,129,.3);
+    }
+    header p {
+      font-family: 'Nunito', sans-serif;
+      color: var(--muted); margin-top: .3rem; font-size: .92rem;
+    }
+
+    .stepper {
+      display: flex; gap: .5rem; justify-content: center;
+      margin: 1rem 0 .25rem; flex-wrap: wrap;
+    }
+    .stepper .dot {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 2px solid var(--pink-lt); background: var(--card);
+      display: flex; align-items: center; justify-content: center;
+      font-size: .82rem; font-weight: 800; color: var(--muted);
+      transition: all .25s;
+    }
+    .stepper .dot.active {
+      background: var(--pink); color: #fff; border-color: var(--pink);
+      box-shadow: 0 0 14px rgba(255,64,129,.4);
+    }
+    .stepper .dot.done {
+      background: var(--green); color: #fff; border-color: var(--green);
+      box-shadow: 0 0 10px rgba(102,187,106,.3);
+    }
+    .stepper .line { width: 28px; height: 2px; background: var(--pink-lt); align-self: center; }
+
+    .card {
+      background: linear-gradient(145deg, var(--card), var(--card2));
+      border: 1px solid rgba(255,64,129,.1);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow), var(--glow);
+      padding: 1.5rem 1.75rem;
+      width: min(620px, 94vw); margin-top: .75rem;
+    }
+    .card h2 {
+      font-family: 'Dancing Script', cursive;
+      font-size: 1.5rem; color: var(--pink); margin-bottom: .85rem;
+    }
+    .step { display: none; }
+    .step.active { display: block; }
+
+    label {
+      display: block; font-weight: 700; margin-bottom: .35rem;
+      font-size: .92rem; color: var(--text);
+    }
+    .hint { font-size: .8rem; color: var(--muted); margin-bottom: .5rem; }
+    input[type="text"], input[type="password"], input[type="number"], textarea {
+      width: 100%; background: var(--bg2); color: var(--text);
+      border: 2px solid var(--pink-lt); border-radius: 10px;
+      padding: .6rem .75rem; font-size: .92rem; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+      font-family: 'Nunito', sans-serif;
+    }
+    input:focus, textarea:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 12px rgba(255,64,129,.15);
+    }
+    input::placeholder, textarea::placeholder { color: rgba(154,122,170,.45); }
+    textarea { resize: vertical; min-height: 70px; }
+    .field { margin-bottom: .85rem; }
+    .row  { display: flex; gap: .75rem; }
+    .row .field { flex: 1; }
+
+    .word-table { width: 100%; border-collapse: collapse; margin-bottom: .75rem; }
+    .word-table th {
+      text-align: left; font-size: .8rem; color: var(--muted);
+      padding: .3rem .4rem; border-bottom: 2px solid var(--pink-lt);
+    }
+    .word-table td { padding: .3rem .25rem; }
+    .word-table input {
+      width: 100%; background: var(--bg2); color: var(--text);
+      border: 1.5px solid var(--pink-lt); border-radius: 7px;
+      padding: .4rem .55rem; font-size: .87rem; outline: none;
+      font-family: 'Nunito', sans-serif;
+    }
+    .word-table input:focus {
+      border-color: var(--pink);
+      box-shadow: 0 0 8px rgba(255,64,129,.12);
+    }
+    .word-table input::placeholder { color: rgba(154,122,170,.4); }
+    .word-table .remove-btn {
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 1.1rem; padding: .2rem .4rem;
+      border-radius: 6px; transition: all .15s;
+    }
+    .word-table .remove-btn:hover { background: rgba(255,64,129,.15); color: #ef5350; }
+    .add-word-btn {
+      background: none; border: 2px dashed var(--pink-lt);
+      border-radius: 8px; padding: .5rem .9rem; color: var(--pink);
+      font-weight: 700; font-size: .87rem; cursor: pointer;
+      font-family: 'Nunito', sans-serif; transition: all .15s;
+    }
+    .add-word-btn:hover { background: rgba(255,64,129,.08); border-color: var(--pink); }
+
+    .btn-row { display: flex; gap: .75rem; margin-top: 1rem; }
+    button.primary, button.secondary {
+      flex: 1; padding: .7rem; font-size: .95rem; font-weight: 800;
+      border: none; border-radius: 12px; cursor: pointer;
+      font-family: 'Nunito', sans-serif;
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+    }
+    button.primary {
+      background: linear-gradient(135deg, var(--pink), var(--rose)); color: #fff;
+      box-shadow: 0 4px 16px rgba(255,64,129,.3);
+    }
+    button.secondary {
+      background: var(--card); color: var(--pink);
+      border: 2px solid var(--pink-lt);
+    }
+    button.primary:hover { opacity: .92; box-shadow: 0 6px 24px rgba(255,64,129,.4); }
+    button.secondary:hover { background: rgba(255,64,129,.06); }
+    button:active { transform: scale(.97); }
+    button:disabled { opacity: .4; cursor: not-allowed; }
+
+    .status {
+      margin-top: .65rem; padding: .55rem .9rem; border-radius: 10px;
+      font-size: .85rem; display: none;
+    }
+    .status.error {
+      display: block; background: rgba(239,83,80,.12); color: #ef5350;
+      border: 1px solid rgba(239,83,80,.2);
+    }
+    .status.info {
+      display: block; background: rgba(186,104,200,.1); color: #ce93d8;
+      border: 1px solid rgba(186,104,200,.15);
+    }
+    .status.ok {
+      display: block; background: rgba(102,187,106,.1); color: #66bb6a;
+      border: 1px solid rgba(102,187,106,.15);
+    }
+
+    .layout-nav {
+      display: flex; align-items: center; justify-content: center;
+      gap: 1rem; margin-bottom: .75rem; user-select: none;
+    }
+    .layout-nav .arrow {
+      width: 42px; height: 42px; border: 2px solid var(--pink-lt);
+      border-radius: 50%; background: var(--card); display: flex;
+      align-items: center; justify-content: center; cursor: pointer;
+      transition: all .2s; flex-shrink: 0;
+    }
+    .layout-nav .arrow:hover:not(.disabled) {
+      background: var(--pink); border-color: var(--pink);
+      box-shadow: 0 0 12px rgba(255,64,129,.3);
+    }
+    .layout-nav .arrow:hover:not(.disabled) svg { stroke: #fff; }
+    .layout-nav .arrow.disabled { opacity: .25; pointer-events: none; }
+    .layout-nav .arrow svg {
+      width: 18px; height: 18px; stroke: var(--pink);
+      stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round;
+    }
+    .page-info { font-size: .92rem; font-weight: 800; min-width: 90px; text-align: center; }
+    .page-info .of { font-weight: 400; color: var(--muted); font-size: .82rem; }
+    .layout-meta { text-align: center; font-size: .82rem; color: var(--muted); margin-bottom: .5rem; }
+    .kb-hint { text-align: center; font-size: .74rem; color: var(--muted); margin-bottom: .75rem; }
+
+    .grid-wrap { overflow-x: auto; display: flex; justify-content: center; }
+    table.crossword { border-collapse: collapse; }
+    table.crossword td {
+      width: 32px; height: 32px; text-align: center; vertical-align: middle;
+      font-weight: 800; font-size: .87rem;
+      border: 2px solid var(--pink-lt);
+      background: rgba(30,16,40,.9);
+      color: var(--text); position: relative;
+    }
+    table.crossword td.empty { background: transparent; border-color: transparent; }
+    table.crossword td .num {
+      position: absolute; top: 1px; left: 2px; font-size: .5rem;
+      font-weight: 700; color: var(--muted); line-height: 1;
+    }
+    .word-chips {
+      margin-top: .75rem; display: flex; flex-wrap: wrap;
+      gap: .4rem; justify-content: center;
+    }
+    .word-chips .chip {
+      background: rgba(255,64,129,.1); border: 1px solid rgba(255,64,129,.15);
+      color: var(--text); padding: .25rem .65rem;
+      border-radius: 8px; font-size: .8rem; font-weight: 700;
+    }
+    .chip .dir { color: var(--muted); font-weight: 400; }
+
+    .share-box {
+      background: rgba(255,64,129,.06);
+      border: 1px solid rgba(255,64,129,.15);
+      border-radius: 12px; padding: 1.1rem;
+      font-size: .88rem; line-height: 1.7; white-space: pre-wrap;
+      word-break: break-all; position: relative; margin-top: .75rem;
+    }
+    .copy-btn {
+      position: absolute; top: .6rem; right: .6rem;
+      background: var(--pink); color: #fff; border: none;
+      border-radius: 8px; padding: .3rem .7rem; font-size: .77rem;
+      font-weight: 700; cursor: pointer; font-family: 'Nunito', sans-serif;
+      box-shadow: 0 2px 8px rgba(255,64,129,.3); transition: opacity .2s;
+    }
+    .copy-btn:hover { opacity: .85; }
+
+    footer {
+      text-align: center; padding: 1.5rem;
+      color: var(--muted); font-size: .95rem;
+      font-family: 'Dancing Script', cursive;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+<canvas id="hearts-bg"></canvas>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     HERO — Animated crossword showcase
+     ═══════════════════════════════════════════════════════════════════ -->
+<section class="hero" id="hero">
+  <h1 class="hero-title">Valentine's Crossword</h1>
+  <p class="hero-subtitle">
+    Create a crossword puzzle with a secret love message.
+    Share it, let them solve it, and reveal your heart.
+  </p>
+
+  <div class="demo-wrap">
+    <table class="demo-grid" id="demo-grid">
+      <!-- 5 columns x 5 rows — rendered by JS -->
+    </table>
+    <div class="demo-clues" id="demo-clues"></div>
+    <div class="demo-message" id="demo-message">I love you! Happy Valentine's Day!</div>
+  </div>
+
+  <button class="hero-cta" id="hero-cta">Create Your Crossword</button>
+  <p class="scroll-hint">or scroll down</p>
+</section>
+
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     WIZARD — Create a puzzle
+     ═══════════════════════════════════════════════════════════════════ -->
+<div class="wizard-anchor" id="wizard"></div>
+
+<header>
+  <h1>Create Your Puzzle</h1>
+  <p>Fill in words, pick a layout, and share the love</p>
+</header>
+
+<div class="stepper" id="stepper">
+  <div class="dot active" data-step="0">1</div><div class="line"></div>
+  <div class="dot" data-step="1">2</div><div class="line"></div>
+  <div class="dot" data-step="2">3</div><div class="line"></div>
+  <div class="dot" data-step="3">4</div>
+</div>
+
+<div class="card">
+
+  <div class="step active" id="step-0">
+    <h2>Step 1: Words &amp; Hints</h2>
+    <p class="hint">Enter 2-15 words with clues. Words must be A-Z only.</p>
+    <table class="word-table" id="word-table">
+      <thead><tr><th style="width:35%">Word</th><th>Hint / Clue</th><th style="width:32px"></th></tr></thead>
+      <tbody id="word-tbody"></tbody>
+    </table>
+    <button class="add-word-btn" id="add-word-btn">+ Add word</button>
+    <div class="btn-row">
+      <button class="primary" id="step0-next">Generate Layouts</button>
+    </div>
+    <div class="status" id="step0-status"></div>
+  </div>
+
+  <div class="step" id="step-1">
+    <h2>Step 2: Choose a Layout</h2>
+    <div class="layout-nav">
+      <button class="arrow" id="prev-btn"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+      <span class="page-info" id="page-info"></span>
+      <button class="arrow" id="next-btn"><svg viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg></button>
+    </div>
+    <div class="kb-hint">Use left/right arrow keys to browse</div>
+    <div class="layout-meta" id="layout-meta"></div>
+    <div class="grid-wrap" id="grid-wrap"></div>
+    <div class="word-chips" id="word-chips"></div>
+    <div class="btn-row">
+      <button class="secondary" id="step1-back">Back</button>
+      <button class="primary" id="step1-next">Use This Layout</button>
+    </div>
+    <div class="status" id="step1-status"></div>
+  </div>
+
+  <div class="step" id="step-2">
+    <h2>Step 3: Game Details</h2>
+    <div class="field">
+      <label for="game-title">Puzzle title</label>
+      <input type="text" id="game-title" maxlength="100" placeholder="e.g. For Sarah" />
+    </div>
+    <div class="field">
+      <label for="game-password">Password</label>
+      <p class="hint">4-20 characters. You'll share this with the recipient.</p>
+      <input type="text" id="game-password" maxlength="20" placeholder="e.g. ourdate2024" />
+    </div>
+    <div class="field">
+      <label for="game-message">Victory message</label>
+      <p class="hint">Revealed when they solve the puzzle (max 280 chars).</p>
+      <textarea id="game-message" maxlength="280" placeholder="I love you! Happy Valentine's Day!"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="secondary" id="step2-back">Back</button>
+      <button class="primary" id="step2-next">Create Puzzle</button>
+    </div>
+    <div class="status" id="step2-status"></div>
+  </div>
+
+  <div class="step" id="step-3">
+    <h2>Your puzzle is ready!</h2>
+    <p style="color:var(--muted);font-size:.9rem;margin-bottom:.5rem">
+      Share this with your special someone:
+    </p>
+    <div class="share-box" id="share-box">
+      <button class="copy-btn" id="copy-btn">Copy</button>
+      <span id="share-text"></span>
+    </div>
+    <div class="btn-row" style="margin-top:1.25rem">
+      <button class="secondary" id="step3-new">Create Another</button>
+      <button class="primary" id="step3-open">Open Play Page</button>
+    </div>
+    <div class="status ok" id="step3-status" style="display:block;margin-top:.5rem">
+      Puzzle created successfully!
+    </div>
+  </div>
+
+</div>
+
+<footer>Valentine's Crossword &mdash; Made with love</footer>
+
+<script>
+/* ════════════════════════════════════════════════════════════════
+   FLOATING HEARTS BACKGROUND
+   ════════════════════════════════════════════════════════════════ */
+(function heartsAnimation() {
+  const canvas = document.getElementById('hearts-bg');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+  addEventListener('resize', resize); resize();
+
+  const COLORS = [
+    'rgba(255,64,129,','rgba(255,96,144,','rgba(233,30,99,',
+    'rgba(186,104,200,','rgba(206,147,216,','rgba(255,171,64,','rgba(255,138,128,',
+  ];
+  class Heart {
+    constructor(init) { this.reset(init); }
+    reset(scatter) {
+      this.x = Math.random() * canvas.width;
+      this.y = scatter ? Math.random() * canvas.height : canvas.height + 30;
+      this.size = 6 + Math.random() * 20;
+      this.speed = 0.2 + Math.random() * 0.6;
+      this.drift = (Math.random() - 0.5) * 0.3;
+      this.wobbleAmp = 0.2 + Math.random() * 0.6;
+      this.wobbleFreq = 0.005 + Math.random() * 0.01;
+      this.phase = Math.random() * Math.PI * 2;
+      this.rotation = (Math.random() - 0.5) * 0.6;
+      this.rotSpeed = (Math.random() - 0.5) * 0.004;
+      this.opacity = 0.06 + Math.random() * 0.14;
+      this.colorBase = COLORS[Math.floor(Math.random() * COLORS.length)];
+      this.bumpW = 0.8 + Math.random() * 0.4;
+      this.bumpH = 0.7 + Math.random() * 0.3;
+      this.pointy = 0.85 + Math.random() * 0.3;
+    }
+    update() {
+      this.y -= this.speed;
+      this.x += this.drift + Math.sin(this.phase + this.y * this.wobbleFreq) * this.wobbleAmp;
+      this.rotation += this.rotSpeed;
+      if (this.y < -this.size * 3) this.reset(false);
+    }
+    draw(c) {
+      c.save(); c.globalAlpha = this.opacity;
+      c.translate(this.x, this.y); c.rotate(this.rotation);
+      c.fillStyle = this.colorBase + '1)';
+      const s=this.size, bw=this.bumpW, bh=this.bumpH, pt=this.pointy;
+      c.beginPath(); c.moveTo(0, -s*0.2*bh);
+      c.bezierCurveTo( s*0.5*bw,-s*0.9*bh, s*bw,-s*0.2*bh, 0, s*0.7*pt);
+      c.bezierCurveTo(-s*bw,-s*0.2*bh,-s*0.5*bw,-s*0.9*bh, 0,-s*0.2*bh);
+      c.closePath(); c.fill(); c.restore();
+    }
+  }
+  const hearts = Array.from({length: Math.min(45, Math.floor(innerWidth/25))}, () => new Heart(true));
+  (function anim() { ctx.clearRect(0,0,canvas.width,canvas.height); hearts.forEach(h=>{h.update();h.draw(ctx);}); requestAnimationFrame(anim); })();
+})();
+
+
+/* ════════════════════════════════════════════════════════════════
+   HERO — Animated crossword demo
+   ════════════════════════════════════════════════════════════════
+   Grid layout (5 cols x 5 rows):
+     Col:  0  1  2  3  4
+   Row 0:  .  .  .  L  .      (LOVE typed: L → O → V → E)
+   Row 1:  .  .  .  O  .
+   Row 2:  .  .  .  V  .
+   Row 3:  R  O  S  E  S      (ROSES pre-filled, E shared)
+   Row 4:  .  .  .  .  .
+
+   Words:
+     1-Down: LOVE  (col 3, rows 0-3)  — animated
+     2-Across: ROSES (cols 0-4, row 3)  — pre-filled
+*/
+(function demoAnimation() {
+  const GRID_W = 5, GRID_H = 4;
+
+  // Pre-filled cells (ROSES across row 3)
+  const prefilled = {
+    '0,3':'R', '1,3':'O', '2,3':'S', '3,3':'E', '4,3':'S'
+  };
+
+  // Animated cells (LOVE down col 3, typed one-by-one)
+  const animated = [
+    { x:3, y:0, ch:'L' },
+    { x:3, y:1, ch:'O' },
+    { x:3, y:2, ch:'V' },
+    // (3,3) = 'E' is shared — already in prefilled, just glow it
+  ];
+
+  // Cell numbers
+  const nums = { '3,0': 1, '0,3': 2 };
+
+  // All valid cells (non-empty)
+  const allCells = new Set(Object.keys(prefilled));
+  animated.forEach(a => allCells.add(`${a.x},${a.y}`));
+
+  // Build the static HTML grid
+  const $grid = document.getElementById('demo-grid');
+  let html = '';
+  for (let r = 0; r < GRID_H; r++) {
+    html += '<tr>';
+    for (let c = 0; c < GRID_W; c++) {
+      const k = `${c},${r}`;
+      if (allCells.has(k)) {
+        const numHtml = nums[k] ? `<span class="cell-num">${nums[k]}</span>` : '';
+        const pre = prefilled[k] || '';
+        html += `<td id="demo-${k}" class="${pre ? 'filled' : ''}">${numHtml}<span class="ch">${pre}</span></td>`;
+      } else {
+        html += '<td class="empty"></td>';
+      }
+    }
+    html += '</tr>';
+  }
+  $grid.innerHTML = html;
+
+  // Clues
+  const $clues = document.getElementById('demo-clues');
+  $clues.innerHTML =
+    '<span id="clue-love"><span class="demo-clue-num">1</span> Down: A deep feeling</span>' +
+    '<span id="clue-roses" class="done"><span class="demo-clue-num">2</span> Across: Red flowers</span>';
+
+  const $msg = document.getElementById('demo-message');
+
+  // Animation loop
+  const LETTER_DELAY = 700;   // ms between letters
+  const GLOW_PAUSE   = 800;   // ms to show glow after all letters
+  const MSG_DURATION  = 2800; // ms to show the message
+  const RESET_PAUSE   = 1200; // ms before restart
+
+  function resetDemo() {
+    // Clear animated cells
+    animated.forEach(a => {
+      const td = document.getElementById(`demo-${a.x},${a.y}`);
+      if (td) {
+        td.querySelector('.ch').textContent = '';
+        td.classList.remove('filled', 'typing-cursor', 'glow');
+      }
+    });
+    // Clear glow from ROSES cells (shared E)
+    Object.keys(prefilled).forEach(k => {
+      const td = document.getElementById(`demo-${k}`);
+      if (td) td.classList.remove('glow');
+    });
+    // Reset clue
+    document.getElementById('clue-love').className = '';
+    // Hide message
+    $msg.classList.remove('visible');
+  }
+
+  function runCycle() {
+    resetDemo();
+
+    // Mark LOVE clue as active
+    setTimeout(() => {
+      document.getElementById('clue-love').className = 'active';
+    }, 200);
+
+    // Type each letter
+    animated.forEach((a, i) => {
+      const delay = 500 + i * LETTER_DELAY;
+
+      // Show cursor
+      setTimeout(() => {
+        const td = document.getElementById(`demo-${a.x},${a.y}`);
+        if (td) td.classList.add('typing-cursor');
+      }, delay);
+
+      // Type letter
+      setTimeout(() => {
+        const td = document.getElementById(`demo-${a.x},${a.y}`);
+        if (td) {
+          td.querySelector('.ch').textContent = a.ch;
+          td.classList.add('filled');
+          td.classList.remove('typing-cursor');
+        }
+      }, delay + 350);
+    });
+
+    const allLettersDone = 500 + animated.length * LETTER_DELAY + 100;
+
+    // Glow all LOVE + ROSES cells (word complete celebration)
+    setTimeout(() => {
+      // Highlight the shared E cell with cursor, then glow
+      const sharedTd = document.getElementById('demo-3,3');
+      if (sharedTd) sharedTd.classList.add('typing-cursor');
+      setTimeout(() => {
+        if (sharedTd) sharedTd.classList.remove('typing-cursor');
+        // Glow all cells
+        allCells.forEach(k => {
+          const td = document.getElementById(`demo-${k}`);
+          if (td) td.classList.add('glow');
+        });
+        document.getElementById('clue-love').className = 'done';
+      }, 300);
+    }, allLettersDone);
+
+    // Show message
+    setTimeout(() => {
+      $msg.classList.add('visible');
+    }, allLettersDone + GLOW_PAUSE);
+
+    // Schedule next cycle
+    const totalCycle = allLettersDone + GLOW_PAUSE + MSG_DURATION + RESET_PAUSE;
+    setTimeout(runCycle, totalCycle);
+  }
+
+  // Start first cycle after a small delay
+  setTimeout(runCycle, 600);
+})();
+
+// CTA scroll
+document.getElementById('hero-cta').addEventListener('click', () => {
+  document.getElementById('wizard').scrollIntoView({ behavior: 'smooth' });
+});
+
+
+/* ════════════════════════════════════════════════════════════════
+   CREATE WIZARD
+   ════════════════════════════════════════════════════════════════ */
+let currentStep = 0;
+let layouts = [];
+let currentLayoutIdx = 0;
+let createdGameId = null;
+let createdPassword = '';
+const wordHints = [];
+
+const $steps   = document.querySelectorAll('.step');
+const $dots    = document.querySelectorAll('.stepper .dot');
+const $tbody   = document.getElementById('word-tbody');
+const $addBtn  = document.getElementById('add-word-btn');
+
+const $s0Next  = document.getElementById('step0-next');
+const $s0Stat  = document.getElementById('step0-status');
+
+const $prevBtn  = document.getElementById('prev-btn');
+const $nextBtn  = document.getElementById('next-btn');
+const $pageInfo = document.getElementById('page-info');
+const $lMeta   = document.getElementById('layout-meta');
+const $gridWrap = document.getElementById('grid-wrap');
+const $wordChips = document.getElementById('word-chips');
+const $s1Back  = document.getElementById('step1-back');
+const $s1Next  = document.getElementById('step1-next');
+const $s1Stat  = document.getElementById('step1-status');
+
+const $gTitle  = document.getElementById('game-title');
+const $gPass   = document.getElementById('game-password');
+const $gMsg    = document.getElementById('game-message');
+const $s2Back  = document.getElementById('step2-back');
+const $s2Next  = document.getElementById('step2-next');
+const $s2Stat  = document.getElementById('step2-status');
+
+const $shareText = document.getElementById('share-text');
+const $copyBtn   = document.getElementById('copy-btn');
+const $s3New     = document.getElementById('step3-new');
+const $s3Open    = document.getElementById('step3-open');
+
+
+function goStep(n) {
+  currentStep = n;
+  $steps.forEach((s, i) => s.classList.toggle('active', i === n));
+  $dots.forEach((d, i) => {
+    d.classList.remove('active', 'done');
+    if (i < n) d.classList.add('done');
+    if (i === n) d.classList.add('active');
+  });
+}
+
+function addWordRow(word = '', hint = '') {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input type="text" class="w-word" maxlength="20" placeholder="LOVE" value="${word}" /></td>
+    <td><input type="text" class="w-hint" maxlength="100" placeholder="A deep feeling" value="${hint}" /></td>
+    <td><button class="remove-btn" title="Remove">&times;</button></td>`;
+  tr.querySelector('.remove-btn').addEventListener('click', () => { tr.remove(); });
+  $tbody.appendChild(tr);
+}
+
+['LOVE,A deep feeling', 'HEART,It beats for you', 'CHOCOLATE,Sweet treat',
+ 'ROMANCE,A love story', 'KISS,Show affection', 'CUPID,God of love']
+  .forEach(s => { const [w, h] = s.split(','); addWordRow(w, h); });
+
+$addBtn.addEventListener('click', () => addWordRow());
+
+
+// ── Step 0 → Generate ─────────────────────────────────────────────
+$s0Next.addEventListener('click', async () => {
+  clearStatus($s0Stat);
+  const rows = $tbody.querySelectorAll('tr');
+  const entries = [];
+  for (const row of rows) {
+    const w = row.querySelector('.w-word').value.trim().toUpperCase();
+    const h = row.querySelector('.w-hint').value.trim();
+    if (!w) continue;
+    if (!/^[A-Z]+$/.test(w)) { showErr($s0Stat, `"${w}" must be letters only.`); return; }
+    if (!h) { showErr($s0Stat, `Please add a hint for "${w}".`); return; }
+    entries.push({ word: w, hint: h });
+  }
+  if (entries.length < 2) { showErr($s0Stat, 'Enter at least 2 words.'); return; }
+
+  wordHints.length = 0;
+  entries.forEach(e => wordHints.push(e));
+
+  $s0Next.disabled = true; $s0Next.textContent = 'Generating...';
+  showInf($s0Stat, 'Generating layouts — this may take a few seconds...');
+
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ words: entries.map(e => e.word), max_layouts: 20 }),
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
+    const data = await res.json();
+    if (!data.layouts.length) throw new Error('No layouts found.');
+    layouts = data.layouts;
+    currentLayoutIdx = 0;
+    renderLayout(0);
+    goStep(1);
+  } catch (e) { showErr($s0Stat, e.message); }
+  finally { $s0Next.disabled = false; $s0Next.textContent = 'Generate Layouts'; }
+});
+
+
+// ── Step 1 — Browse ───────────────────────────────────────────────
+$prevBtn.addEventListener('click', () => navLayout(currentLayoutIdx - 1));
+$nextBtn.addEventListener('click', () => navLayout(currentLayoutIdx + 1));
+document.addEventListener('keydown', e => {
+  if (currentStep !== 1 || !layouts.length) return;
+  if (e.key === 'ArrowLeft')  { e.preventDefault(); navLayout(currentLayoutIdx - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); navLayout(currentLayoutIdx + 1); }
+});
+
+function navLayout(i) { if (i >= 0 && i < layouts.length) renderLayout(i); }
+
+function renderLayout(idx) {
+  currentLayoutIdx = idx;
+  const l = layouts[idx];
+  $prevBtn.classList.toggle('disabled', idx === 0);
+  $nextBtn.classList.toggle('disabled', idx === layouts.length - 1);
+  $pageInfo.innerHTML = `Layout ${idx+1} <span class="of">of ${layouts.length}</span>`;
+  $lMeta.textContent = `${l.dimensions.width} x ${l.dimensions.height}  —  compactness ${(l.score*100).toFixed(0)}%`;
+
+  const W = l.dimensions.width, H = l.dimensions.height;
+  const grid = Array.from({length: H}, () => Array(W).fill(null));
+  const nums = {}; let n = 1;
+  const sorted = [...l.words].sort((a,b) => a.y !== b.y ? a.y-b.y : a.x-b.x);
+  sorted.forEach(w => { const k = `${w.x},${w.y}`; if (!(k in nums)) nums[k] = n++; });
+  l.words.forEach(w => {
+    for (let i = 0; i < w.word.length; i++) {
+      const cx = w.direction==='across' ? w.x+i : w.x;
+      const cy = w.direction==='across' ? w.y : w.y+i;
+      grid[cy][cx] = w.word[i];
+    }
+  });
+  let html = '<table class="crossword">';
+  for (let r = 0; r < H; r++) {
+    html += '<tr>';
+    for (let c = 0; c < W; c++) {
+      const ch = grid[r][c], k = `${c},${r}`;
+      const tag = nums[k] ? `<span class="num">${nums[k]}</span>` : '';
+      html += ch ? `<td>${tag}${ch}</td>` : '<td class="empty"></td>';
+    }
+    html += '</tr>';
+  }
+  html += '</table>';
+  $gridWrap.innerHTML = html;
+
+  const hintMap = {};
+  wordHints.forEach(e => hintMap[e.word] = e.hint);
+  $wordChips.innerHTML = '';
+  sorted.forEach(w => {
+    const k = `${w.x},${w.y}`, num = nums[k];
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.innerHTML = `${num}. ${w.word} <span class="dir">(${w.direction})</span>`;
+    $wordChips.appendChild(chip);
+  });
+}
+
+$s1Back.addEventListener('click', () => goStep(0));
+$s1Next.addEventListener('click', () => goStep(2));
+
+
+// ── Step 2 → Create game ──────────────────────────────────────────
+$s2Back.addEventListener('click', () => goStep(1));
+$s2Next.addEventListener('click', async () => {
+  clearStatus($s2Stat);
+  const title = $gTitle.value.trim();
+  const pass  = $gPass.value;
+  const msg   = $gMsg.value.trim();
+  if (!title) { showErr($s2Stat, 'Please enter a title.'); return; }
+  if (pass.length < 4) { showErr($s2Stat, 'Password must be at least 4 characters.'); return; }
+  if (!msg) { showErr($s2Stat, 'Please enter a victory message.'); return; }
+
+  const l = layouts[currentLayoutIdx];
+  const hintMap = {};
+  wordHints.forEach(e => hintMap[e.word] = e.hint);
+  const selected = l.words.map(w => ({
+    word: w.word, hint: hintMap[w.word] || 'No hint',
+    x: w.x, y: w.y, orientation: w.direction,
+  }));
+
+  $s2Next.disabled = true; $s2Next.textContent = 'Creating...';
+  try {
+    const res = await fetch('/api/games', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, password: pass, victory_message: msg, selected_layout: selected }),
+    });
+    if (!res.ok) { const e = await res.json(); throw new Error(e.detail || 'Error'); }
+    const data = await res.json();
+    createdGameId = data.game_id;
+    createdPassword = pass;
+
+    const link = `${location.origin}/play/${createdGameId}`;
+    $shareText.textContent =
+      `Someone made a puzzle for you!\n\nClick here to unlock your secret message:\n${link}\n\nPassword: ${pass}`;
+    goStep(3);
+  } catch (e) { showErr($s2Stat, e.message); }
+  finally { $s2Next.disabled = false; $s2Next.textContent = 'Create Puzzle'; }
+});
+
+
+// ── Step 3 — Share ────────────────────────────────────────────────
+$copyBtn.addEventListener('click', () => {
+  navigator.clipboard.writeText($shareText.textContent).then(() => {
+    $copyBtn.textContent = 'Copied!';
+    setTimeout(() => $copyBtn.textContent = 'Copy', 2000);
+  });
+});
+$s3Open.addEventListener('click', () => {
+  window.open(`/play/${createdGameId}`, '_blank');
+});
+$s3New.addEventListener('click', () => {
+  createdGameId = null; createdPassword = '';
+  layouts = []; currentLayoutIdx = 0;
+  $gTitle.value = ''; $gPass.value = ''; $gMsg.value = '';
+  goStep(0);
+  document.getElementById('wizard').scrollIntoView({ behavior: 'smooth' });
+});
+
+function clearStatus(el) { el.className = 'status'; el.textContent = ''; }
+function showErr(el, m) { el.className = 'status error'; el.textContent = m; }
+function showInf(el, m) { el.className = 'status info';  el.textContent = m; }
+</script>
+</body>
+</html>
